@@ -1,0 +1,6 @@
+{
+  "name": "TenantOS Workspace",
+  "description": "Multi-tenant B2B SaaS team task board with subdomain workspace isolation, role-based access control, and live brand theming.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
