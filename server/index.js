@@ -2,7 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const connectMaster = require('./config/db');
-const Tenant = require('./models/Tenant');
+const resolveTenant = require('./middleware/resolveTenant');
 
 const app = express();
 app.use(cors());
@@ -12,12 +12,10 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'tenantos-api', time: new Date().toISOString() });
 });
 
-// Returns the branding for one tenant. A middleware will replace ?slug= in the next step.
-app.get('/api/tenant/config', async (req, res) => {
-  const slug = String(req.query.slug || '').toLowerCase().trim();
-  const tenant = await Tenant.findOne({ slug }).select('-_id -__v -dbName');
-  if (!tenant) return res.status(404).json({ error: 'Workspace not found' });
-  res.json(tenant);
+// Returns the branding for the tenant found by the middleware
+app.get('/api/tenant/config', resolveTenant, (req, res) => {
+  const { slug, name, logo, primaryColor, accentColor } = req.tenant;
+  res.json({ slug, name, logo, primaryColor, accentColor });
 });
 
 const PORT = process.env.PORT || 5000;
