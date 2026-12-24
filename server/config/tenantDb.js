@@ -1,7 +1,8 @@
 const mongoose = require('mongoose');
 const taskSchema = require('../models/Task');
+const userSchema = require('../models/User');
 
-const schemas = { Task: taskSchema };
+const schemas = { Task: taskSchema, User: userSchema };
 
 // Each tenant uses its own database (tenant.dbName), e.g. tenant_acme
 function getTenantModel(tenant, modelName) {
