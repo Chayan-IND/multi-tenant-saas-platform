@@ -7,6 +7,7 @@ const connectMaster = require('./config/db');
 const resolveTenant = require('./middleware/resolveTenant');
 const auth = require('./middleware/auth');
 const { getTenantModel } = require('./config/tenantDb');
+const taskRoutes = require('./routes/tasks');
 
 if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is missing in .env');
 
@@ -21,16 +22,6 @@ app.get('/api/health', (req, res) => {
 app.get('/api/tenant/config', resolveTenant, (req, res) => {
   const { slug, name, logo, primaryColor, accentColor } = req.tenant;
   res.json({ slug, name, logo, primaryColor, accentColor });
-});
-
-// TEMPORARY test route: proves each tenant reads and writes its OWN database
-app.get('/api/tenant/db-test', resolveTenant, async (req, res) => {
-  const Task = getTenantModel(req.tenant, 'Task');
-  if ((await Task.countDocuments()) === 0) {
-    await Task.create({ title: `First task for ${req.tenant.name}` });
-  }
-  const tasks = await Task.find().select('title status -_id');
-  res.json({ tenant: req.tenant.slug, database: Task.db.name, tasks });
 });
 
 // Login: looks the user up ONLY in this tenant's database
@@ -56,10 +47,12 @@ app.post('/api/auth/login', resolveTenant, async (req, res) => {
   }
 });
 
-// Current user: needs a valid token that belongs to THIS tenant
 app.get('/api/auth/me', resolveTenant, auth, (req, res) => {
   res.json({ tenant: req.user.tenant, role: req.user.role, userId: req.user.userId });
 });
+
+// Tasks: tenant is resolved first, then the token is checked, then the route runs
+app.use('/api/tasks', resolveTenant, auth, taskRoutes);
 
 const PORT = process.env.PORT || 5000;
 connectMaster()
